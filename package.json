@@ -1,0 +1,28 @@
+{
+  "name": "bar.side-quest.gs-sdk",
+  "version": "1.0.0",
+  "displayName": "SideQuest SDK",
+  "description": "Leaderboards, achievements, screenshots and the signed-in player for games on SideQuest game stations.",
+  "unity": "2021.3",
+  "documentationUrl": "https://github.com/SideQuestBar/gs-sdk-unity#readme",
+  "changelogUrl": "https://github.com/SideQuestBar/gs-sdk-unity/blob/master/CHANGELOG.md",
+  "licensesUrl": "https://github.com/SideQuestBar/gs-sdk-unity/blob/master/LICENSE.md",
+  "license": "MIT",
+  "keywords": ["sidequest", "leaderboard", "achievements", "sdk"],
+  "author": {
+    "name": "SideQuest",
+    "email": "raf@side-quest.bar",
+    "url": "https://side-quest.bar"
+  },
+  "dependencies": {
+    "com.unity.modules.unitywebrequest": "1.0.0",
+    "com.unity.modules.imageconversion": "1.0.0"
+  },
+  "samples": [
+    {
+      "displayName": "Demo",
+      "description": "A script that makes every call of the SDK and logs the answers.",
+      "path": "Samples~/Demo"
+    }
+  ]
+}
