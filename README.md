@@ -18,10 +18,10 @@ In **Window → Package Manager**, click **+ → Install package from git URL…
 https://github.com/SideQuestBar/gs-sdk-unity.git
 ```
 
-To stay on one version, add its tag: `https://github.com/SideQuestBar/gs-sdk-unity.git#v1.0.0`. Or add the line to `Packages/manifest.json` yourself:
+To stay on one version, add its tag: `https://github.com/SideQuestBar/gs-sdk-unity.git#v1.1.0`. Or add the line to `Packages/manifest.json` yourself:
 
 ```json
-"bar.side-quest.gs-sdk": "https://github.com/SideQuestBar/gs-sdk-unity.git#v1.0.0"
+"bar.side-quest.gs-sdk": "https://github.com/SideQuestBar/gs-sdk-unity.git#v1.1.0"
 ```
 
 Without git: download the repository as a ZIP, unpack it into your project's `Packages` folder as `Packages/bar.side-quest.gs-sdk`.

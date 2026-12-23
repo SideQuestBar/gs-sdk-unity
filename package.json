@@ -1,6 +1,6 @@
 {
   "name": "bar.side-quest.gs-sdk",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "displayName": "SideQuest SDK",
   "description": "Leaderboards, achievements, screenshots and the signed-in player for games on SideQuest game stations.",
   "unity": "2021.3",

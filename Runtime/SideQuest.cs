@@ -27,7 +27,7 @@ namespace SideQuestSDK
     /// </summary>
     public static class SideQuest
     {
-        public const string Version = "1.0.0";
+        public const string Version = "1.1.0";
 
         /// <summary>Seconds before a request is given up.</summary>
         public static int TimeoutSeconds = 10;
