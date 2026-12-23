@@ -18,7 +18,8 @@ namespace SideQuestSDK
     /// What went wrong. <see cref="Code"/> is the API's code (<c>score_refused</c>,
     /// <c>no_player</c>, <c>not_found</c>, …) or one of the SDK's own:
     /// <c>unavailable</c> (no token: not on a station), <c>network</c>,
-    /// <c>timeout</c>, <c>no_leaderboard</c>.
+    /// <c>timeout</c>, <c>bad_response</c> (an answer that isn't the platform's),
+    /// <c>no_leaderboard</c>.
     /// </summary>
     public sealed class SideQuestError
     {
@@ -46,25 +47,28 @@ namespace SideQuestSDK
     /// </summary>
     public readonly struct SideQuestResult<T>
     {
-        public bool Ok { get { return Error == null; } }
+        /// <summary>Also false for a result no call has filled in yet.</summary>
+        public bool Ok { get; }
         public T Data { get; }
         public SideQuestError Error { get; }
 
         internal SideQuestResult(T data)
         {
+            Ok = true;
             Data = data;
             Error = null;
         }
 
         internal SideQuestResult(SideQuestError error)
         {
+            Ok = false;
             Data = default(T);
             Error = error;
         }
 
         public override string ToString()
         {
-            return Ok ? "Ok" : Error.ToString();
+            return Ok ? "Ok" : Error != null ? Error.ToString() : "No answer yet";
         }
     }
 

@@ -9,14 +9,13 @@ using UnityEngine;
 public class SideQuestDemo : MonoBehaviour
 {
     [Header("Only to try a test token in the Editor")]
-    public string apiUrl;
+    public string apiUrl = "https://gs.side-quest.bar/api/game/v1";
     public string token;
-    public string playerName;
 
     async void Start()
     {
         if (!string.IsNullOrEmpty(token))
-            SideQuest.Configure(new SideQuestSettings { ApiUrl = apiUrl, Token = token, PlayerName = playerName });
+            SideQuest.Configure(new SideQuestSettings { ApiUrl = apiUrl, Token = token });
 
         SideQuest.RequestFailed += error => Debug.LogWarning("SideQuest: " + error);
         SideQuest.AchievementUnlocked += (id, _) => Debug.Log("Unlocked " + id);

@@ -5,7 +5,7 @@ Leaderboards, achievements, screenshots and the signed-in player for games on [S
 - **One static class**, `SideQuest`. Nothing to add to a scene, no dependencies, no reflection (safe with IL2CPP and code stripping).
 - **Never throws.** Every call returns a task that always completes with a `SideQuestResult`. `await` it, wait for it in a coroutine, or ignore it.
 - **Runs anywhere.** In the Editor or on your own PC there is no token: every call answers `unavailable` at once, without a request.
-- **Sends as little as it can.** An achievement that is already unlocked, or progress that didn't grow, is answered from memory. Requests are retried when the network blinks.
+- **Sends as little as it can.** Call it every frame if that is simplest: an achievement that is already unlocked, or progress that didn't grow, is answered from memory, and there is never more than one request per achievement on its way. Requests are retried when the network blinks.
 - **Screenshots without a hitch**: the frame is encoded on a worker thread.
 
 Unity 2021.3 or later, Mono or IL2CPP. The API behind it is described in the developer guide on the SideQuest Stations website (**Developer → Guide → Leaderboards, achievements and the game API**).
@@ -74,7 +74,7 @@ IEnumerator SubmitScore(int score)
 }
 ```
 
-Call the SDK from the main thread. `await` resumes on the main thread too.
+Call the SDK from the main thread. `await` resumes on the main thread too. A call you don't `await` is sent all the same. Only one that is still on its way when the game quits is lost, so `await` the last one before `Application.Quit()`.
 
 ## What the station tells your game
 
@@ -89,6 +89,8 @@ Read once from the `SIDEQUEST_*` environment variables the launcher sets (a Wind
 | `SideQuest.GameId`        | Your game's id.                                                   |
 | `SideQuest.LaunchOption`  | The launch option the player picked: `1`, `2`, … (`0` if none).   |
 | `SideQuest.LeaderboardId` | The leaderboard that launch option shows, or `""`.                |
+
+The player and the game's id are also in the token, so they are there when it is the only thing that is set.
 
 A guest still gets a token: leaderboards and achievements can be read, but scores and unlocks answer `no_player`.
 
@@ -112,6 +114,7 @@ else
 | ------------------------------------------------------------------ | -------------------------------------------------------------- |
 | `unavailable`                                                      | No token: the game wasn't started by a station.                |
 | `network`, `timeout`                                               | No answer, after the retries.                                  |
+| `bad_response`                                                     | An answer that isn't the platform's: a proxy, a login page.    |
 | `no_leaderboard`                                                   | No id given, and the launch option has no leaderboard.         |
 | `no_player`                                                        | A guest: nobody is signed in on the station.                   |
 | `player_session_ended`                                             | The player signed out while the game was running.              |
@@ -119,7 +122,9 @@ else
 | `not_found`                                                        | No leaderboard or achievement with that id in your game.       |
 | `period_not_enabled`, `bad_period_key`, `no_goal`, `bad_request`   | The request doesn't fit the leaderboard or achievement.        |
 | `not_an_image`, `too_large`, `rate_limited`                        | Screenshots: not PNG/JPEG/WebP, over 16 MiB, over 10 a minute. |
+| `storage_full`                                                     | Screenshots: no room for it on the platform right now.         |
 | `token_missing`, `token_invalid`, `token_expired`, `token_revoked` | The token isn't accepted.                                      |
+| `http_502` and the like                                            | An error without a code of its own, by its HTTP status.        |
 
 None of them should stop the game: log it and play on. To log them all in one place:
 
@@ -154,7 +159,9 @@ Every leaderboard of your game.
 
 ### `UnlockAchievement(string achievementId, bool notify = true)`
 
-Unlocks an achievement. `AchievementResult`: `Stored`, `Unlocked`, `NewlyUnlocked`, `UnlockedAt`, `Progress`, `Goal`. The station shows "Achievement unlocked" over the game; pass `notify: false` if your game shows its own.
+Unlocks an achievement. `AchievementResult`: `Stored`, `Unlocked`, `NewlyUnlocked`, `UnlockedAt`, `Progress`, `Goal`; `NewlyUnlocked` is `true` for one call only, however often you make it. The station shows "Achievement unlocked" over the game; pass `notify: false` if your game shows its own.
+
+An achievement the platform refused (`not_found`, `no_player`…) isn't asked about again for a minute: until then, the call answers with the same error.
 
 ### `SetAchievementProgress(string achievementId, int progress, bool notify = true)`
 
@@ -170,7 +177,7 @@ Saves what is on screen to the player's gallery, like a screenshot taken with th
 
 ### `UploadTexture(Texture2D texture, int quality = 90)` and `UploadScreenshot(byte[] image, string contentType = null)`
 
-The same for a readable texture of your own, or for an already encoded PNG, JPEG or WebP (up to 16 MiB).
+The same for a readable, uncompressed texture of your own, or for an already encoded PNG, JPEG or WebP (up to 16 MiB). A texture in `RGB24` or `RGBA32` is encoded on a worker thread, the others on the main one.
 
 ### `GetMe()`
 
@@ -178,16 +185,16 @@ What the platform knows about the token: the game, the player, `TestMode`, `Expi
 
 ### Events and settings
 
-| Member                                                             |                                                   |
-| ------------------------------------------------------------------ | ------------------------------------------------- |
-| `event Action<string, AchievementResult> AchievementUnlocked`      | A call of your game just unlocked an achievement. |
-| `event Action<SideQuestError> RequestFailed`                       | A call failed, for any reason but `unavailable`.  |
-| `int TimeoutSeconds` (10), `int Retries` (2)                       | How long to wait, and how often to try again.     |
-| `Configure(SideQuestSettings settings)`                            | Sets by hand what the environment provides.       |
+| Member                                                        |                                                                                       |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `event Action<string, AchievementResult> AchievementUnlocked` | A call of your game just unlocked an achievement.                                     |
+| `event Action<SideQuestError> RequestFailed`                  | A call failed, for any reason but `unavailable`.                                      |
+| `int TimeoutSeconds` (10), `int Retries` (2)                  | How long an attempt may take (a screenshot has a minute), and how often to try again. |
+| `Configure(SideQuestSettings settings)`                       | Sets by hand what the environment provides.                                           |
 
 ## Test in the Editor
 
-On your listing's **Leaderboards** or **Achievements** tab, **Create a test token**. A test token works like a station's, except that nothing it sends is stored: answers come back with `Stored == false`.
+On your listing's **Leaderboards** or **Achievements** tab, **Create a test token**. It acts as you and works like a station's, except that nothing it sends is stored: answers come back with `Stored == false`, and an achievement can be unlocked again the next time the game starts.
 
 The Editor only sees the environment variables it was started with, so the simplest is to pass the token in code while you test:
 
@@ -195,27 +202,39 @@ The Editor only sees the environment variables it was started with, so the simpl
 #if UNITY_EDITOR
 SideQuest.Configure(new SideQuestSettings
 {
-    ApiUrl = "https://…/api/game/v1",
+    ApiUrl = "https://gs.side-quest.bar/api/game/v1",
     Token = "eyJhbGciOi…",
-    PlayerName = "Your Name",
+    LeaderboardId = "b3177276-dd67-406d-aa14-94e7e814ed2a",
 });
 #endif
 ```
 
-Don't commit a token. The **Demo** sample (Package Manager → SideQuest SDK → Samples) has a component with fields for it that makes every call and logs the answers.
+`LeaderboardId` is, on a station, the leaderboard of the launch option, the one `SubmitScore` uses when you don't name another. Copy its id from the Leaderboards tab. Don't commit a token.
+
+The **Demo** sample (Package Manager → SideQuest SDK → Samples) has a component with fields for the token that makes every call and logs the answers.
 
 For a build, set the variables in the shell you start it from:
 
 ```bash
-export SIDEQUEST_API_URL=https://…/api/game/v1
+export SIDEQUEST_API_URL=https://gs.side-quest.bar/api/game/v1
 export SIDEQUEST_TOKEN=eyJhbGciOi…
+export SIDEQUEST_LEADERBOARD=b3177276-dd67-406d-aa14-94e7e814ed2a
 ./MyGame.x86_64
 ```
 
 ## Notes
 
-- **WebGL**: works, with the screenshot encoded on the main thread. A page can't read environment variables: pass the token to `SideQuest.Configure` yourself.
+- **WebGL**: stations run Linux and Windows builds, not web ones. On a page of your own the SDK works all the same, with screenshots encoded on the main thread; a page can't read environment variables, so pass the token to `SideQuest.Configure` yourself.
 - **Enter Play Mode without domain reload**: supported; the SDK resets itself, including its events, each time Play mode starts.
+
+## Develop
+
+```bash
+Tests~/run.sh                                         # the SDK against a mock of the API (needs python3 and the .NET SDK)
+Tests~/compile.sh ~/Unity/Hub/Editor/6000.6.12f1      # the package against an installed editor
+```
+
+Neither needs a Unity licence: the tests run on a small stand-in for the engine (`Tests~/Engine.cs`).
 
 ## License
 
