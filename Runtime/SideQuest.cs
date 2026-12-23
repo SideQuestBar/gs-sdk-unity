@@ -129,7 +129,8 @@ namespace SideQuestSDK
         /// </summary>
         /// <param name="metadataJson">Any JSON up to 1 KiB, kept with the player's best: <c>JsonUtility.ToJson(run)</c>.</param>
         /// <param name="leaderboardId">Default: the launch option's leaderboard (<see cref="LeaderboardId"/>).</param>
-        public static Task<SideQuestResult<ScoreResult>> SubmitScore(double score, string metadataJson = null, string leaderboardId = null)
+        /// <param name="detail">A short text about the run (the car, the character), shown in parentheses next to the score. Cut to 64 characters.</param>
+        public static Task<SideQuestResult<ScoreResult>> SubmitScore(double score, string metadataJson = null, string leaderboardId = null, string detail = null)
         {
             var id = string.IsNullOrEmpty(leaderboardId) ? LeaderboardId : leaderboardId;
             if (string.IsNullOrEmpty(id)) return NoLeaderboard<ScoreResult>();
@@ -142,6 +143,11 @@ namespace SideQuestSDK
                 if (!MiniJson.TryParse(metadataJson, out ignored))
                     return Local<ScoreResult>("score_refused", "metadata must be JSON.");
                 body.Append(",\"metadata\":").Append(metadataJson);
+            }
+            if (!string.IsNullOrEmpty(detail))
+            {
+                body.Append(",\"detail\":");
+                MiniJson.WriteString(body, detail);
             }
             body.Append('}');
             return Send("POST", "/leaderboards/" + Uri.EscapeDataString(id) + "/scores",

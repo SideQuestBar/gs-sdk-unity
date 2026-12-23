@@ -129,15 +129,15 @@ SideQuest.RequestFailed += error => Debug.LogWarning($"SideQuest: {error}");
 
 ## API
 
-### `SubmitScore(double score, string metadataJson = null, string leaderboardId = null)`
+### `SubmitScore(double score, string metadataJson = null, string leaderboardId = null, string detail = null)`
 
-Submits a score for the signed-in player. Only their best per ranking is kept, so send every score. `metadataJson` is any JSON up to 1 KiB that you want back with the score (`JsonUtility.ToJson(run)`); `leaderboardId` defaults to `SideQuest.LeaderboardId`. A time is sent in **milliseconds**.
+Submits a score for the signed-in player. Only their best per ranking is kept, so send every score. `metadataJson` is any JSON up to 1 KiB that you want back with the score (`JsonUtility.ToJson(run)`); `leaderboardId` defaults to `SideQuest.LeaderboardId`; `detail` is a short text about the run (the car, the character) that players see in parentheses next to the score, cut to 64 characters. A time is sent in **milliseconds**.
 
 `ScoreResult`: `Stored`, `Score`, `Improved` (the rankings where this is the player's new best), `Best` and `Rank` (their best and its place, per `SideQuestPeriod`), with the shortcuts `ImprovedIn(period)` and `RankIn(period)`.
 
 ### `GetLeaderboard(SideQuestPeriod? period = null, int limit = 10, int offset = 0, string leaderboardId = null, string key = null)`
 
-One page of a leaderboard: `Leaderboard`, `Period`, `PeriodKey`, `Total`, `Entries` and `Me`, the player's own entry wherever it ranks (or `null`). An entry has `Rank`, `PlayerId`, `Name`, `Score`, `AchievedAt`, `MetadataJson` and `IsMe`. `key` asks for an earlier day, month or year (`2026-12-16`, `2026-11`, `2025`).
+One page of a leaderboard: `Leaderboard`, `Period`, `PeriodKey`, `Total`, `Entries` and `Me`, the player's own entry wherever it ranks (or `null`). An entry has `Rank`, `PlayerId`, `Name`, `Score`, `AchievedAt`, `Detail`, `MetadataJson` and `IsMe`. `key` asks for an earlier day, month or year (`2026-12-16`, `2026-11`, `2025`).
 
 ```csharp
 var page = await SideQuest.GetLeaderboard(SideQuestPeriod.All, limit: 5);

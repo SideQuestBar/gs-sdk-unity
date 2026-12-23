@@ -129,6 +129,8 @@ namespace SideQuestSDK
         public string Name { get; internal set; }
         public double Score { get; internal set; }
         public DateTime AchievedAt { get; internal set; }
+        /// <summary>The short text shown next to the score; null when the game sent none.</summary>
+        public string Detail { get; internal set; }
         /// <summary>What the game sent with the score, as JSON; null when it sent nothing.</summary>
         public string MetadataJson { get; internal set; }
         /// <summary>Whether this is the signed-in player's entry.</summary>
@@ -145,6 +147,7 @@ namespace SideQuestSDK
                 Name = d.Text("name"),
                 Score = d.Number("score") ?? 0,
                 AchievedAt = Dates.Parse(d.Text("achievedAt")) ?? default(DateTime),
+                Detail = d.Text("detail", null),
                 MetadataJson = metadata == null ? null : MiniJson.Write(metadata),
                 IsMe = d.Flag("me"),
             };
